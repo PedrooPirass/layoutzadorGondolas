@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Gôndola de Supermercado</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-title">
+      <h1>Editor de Gôndola</h1>
+      <span>Prateleiras, Cestos, Gancheiras, Alturas e Projetos</span>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="control-pill">
+        <span>Módulos: <strong id="moduleCountDisplay">3</strong></span>
+        <button id="btnRemoveModule" class="btn btn-danger" title="Remover último módulo">− Módulo</button>
+        <button id="btnAddModule" class="btn btn-primary" title="Adicionar módulo ao comprimento">+ Módulo</button>
+      </div>
+
+      <div class="control-pill">
+        <label for="gondolaHeightSelect">Altura Total:</label>
+        <select id="gondolaHeightSelect">
+          <option value="170">1,70 m</option>
+          <option value="200" selected>2,00 m</option>
+          <option value="220">2,20 m</option>
+        </select>
+      </div>
+
+      <div class="control-pill">
+        <label for="themeSelect">Tema:</label>
+        <select id="themeSelect">
+          <option value="light" selected>Branco (Claro)</option>
+          <option value="dark">Preto (Escuro)</option>
+        </select>
+      </div>
+
+      <button id="btnOpenProjectsModal" class="btn btn-secondary">Projetos</button>
+      <button id="btnQuickSave" class="btn btn-success">Salvar Projeto</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Painel Lateral de Edição do Módulo Selecionado -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div>
+          <h2>Módulo <span id="selectedModuleNumber">1</span></h2>
+          <small id="activeProjectLabel" class="project-subtitle">Projeto: Novo Layout</small>
+        </div>
+        <span class="badge">Selecionado</span>
+      </div>
+
+      <p class="helper-text">
+        Escolha entre prateleira, cesto ou gancheira em cada nível, regule a altura em cm e escreva o produto exposto.
+      </p>
+
+      <div class="shelf-controls">
+        <button id="btnAddShelf" class="btn btn-success full-width">+ Adicionar Item / Nível</button>
+        <button id="btnApplyAll" class="btn btn-secondary full-width" title="Copia tipos, alturas e marcadores deste módulo para todos os outros">
+          Aplicar padrão em toda a gôndola
+        </button>
+      </div>
+
+      <div class="shelves-list-header">
+        <h3>Itens do Módulo (<span id="shelfCountDisplay">4</span>)</h3>
+        <small>Tipo, Altura e Produto</small>
+      </div>
+
+      <div id="shelvesList" class="shelves-list">
+        <!-- Lista gerada via JS -->
+      </div>
+    </aside>
+
+    <!-- Área Visual da Gôndola -->
+    <section class="viewport">
+      <div class="viewport-info">
+        <span>Comprimento estimado: <strong id="totalLengthDisplay">3,00 m</strong> (1,00 m por módulo)</span>
+        <span id="saveStatusText">Alterações salvas automaticamente no rascunho</span>
+      </div>
+
+      <div class="gondola-stage">
+        <div class="ruler" id="heightRuler">
+          <!-- Régua de altura gerada via JS -->
+        </div>
+
+        <div class="gondola-container" id="gondolaContainer">
+          <!-- Módulos, prateleiras, cestos e gancheiras renderizados via JS -->
+        </div>
+      </div>
+
+      <div class="floor"></div>
+    </section>
+  </main>
+
+  <!-- Modal de Gerenciamento de Projetos -->
+  <div id="projectsModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Projetos Salvos</h3>
+        <button id="btnCloseModal" class="btn btn-secondary" title="Fechar">✕</button>
+      </div>
+
+      <div class="modal-save-row">
+        <input
+          type="text"
+          id="projectNameInput"
+          class="marker-input"
+          placeholder="Nome do projeto (ex.: Corredor Limpeza - Loja 1)"
+          maxlength="60"
+        />
+        <button id="btnSaveNamedProject" class="btn btn-success">Salvar</button>
+      </div>
+
+      <div class="modal-actions-bar">
+        <button id="btnNewBlankProject" class="btn btn-secondary">Novo Layout Limpo</button>
+        <button id="btnExportJson" class="btn btn-secondary">Exportar JSON</button>
+        <label class="btn btn-secondary file-label">
+          Importar JSON
+          <input type="file" id="importJsonInput" accept=".json,application/json" hidden />
+        </label>
+      </div>
+
+      <div id="savedProjectsList" class="saved-projects-list">
+        <!-- Projetos salvos via JS -->
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
