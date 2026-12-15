@@ -755,6 +755,10 @@ body.focus-mode .viewport {
   z-index: 50;
 }
 
+.modal-backdrop.hidden {
+  display: none;
+}
+
 .modal-card {
   width: 100%;
   max-width: 540px;

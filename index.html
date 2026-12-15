@@ -42,11 +42,14 @@
         <button id="btnZoomOut" class="btn btn-secondary btn-compact" title="Diminuir zoom">−</button>
         <strong id="zoomDisplay">100%</strong>
         <button id="btnZoomIn" class="btn btn-secondary btn-compact" title="Ampliar zoom">+</button>
-        <button id="btnZoomFit" class="btn btn-secondary btn-compact" title="Ajustar gôndola à largura da tela">Ajustar</button>
+        <button id="btnZoomFit" class="btn btn-secondary btn-compact" title="Ajustar gôndola à tela">Ajustar</button>
       </div>
 
       <button id="btnToggleFocus" class="btn btn-primary" title="Ocultar controles para ver apenas a gôndola">
         Ocultar Controles
+      </button>
+      <button id="btnExportImage" class="btn btn-primary" title="Baixar / salvar imagem PNG apenas da gôndola">
+        Exportar Imagem
       </button>
       <button id="btnOpenProjectsModal" class="btn btn-secondary">Projetos</button>
       <button id="btnQuickSave" class="btn btn-success">Salvar Projeto</button>
@@ -56,6 +59,9 @@
   <!-- Botão flutuante para restaurar os controles quando estiver no modo apenas gôndola -->
   <div id="focusFloatingBar" class="focus-floating-bar hidden">
     <button id="btnRestoreControls" class="btn btn-primary">Mostrar Controles</button>
+    <button id="btnFocusExportImage" class="btn btn-success" title="Baixar / salvar imagem PNG da gôndola">
+      Exportar Imagem
+    </button>
     <div class="control-pill zoom-pill">
       <button id="btnFocusZoomOut" class="btn btn-secondary btn-compact" title="Diminuir zoom">−</button>
       <strong id="focusZoomDisplay">100%</strong>

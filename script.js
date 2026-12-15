@@ -5,7 +5,7 @@ const STORAGE_KEYS = {
 };
 
 const VALID_TYPES = ['shelf', 'basket', 'rack'];
-const MIN_ZOOM = 0.25; // Permite diminuir bem além do padrão (até 25%)
+const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 1.6;
 const ZOOM_STEP = 0.1;
 
@@ -75,6 +75,8 @@ const btnRemoveModule = document.getElementById('btnRemoveModule');
 const btnAddShelf = document.getElementById('btnAddShelf');
 const btnApplyAll = document.getElementById('btnApplyAll');
 const btnQuickSave = document.getElementById('btnQuickSave');
+const btnExportImage = document.getElementById('btnExportImage');
+const btnFocusExportImage = document.getElementById('btnFocusExportImage');
 
 const btnZoomOut = document.getElementById('btnZoomOut');
 const btnZoomIn = document.getElementById('btnZoomIn');
@@ -147,6 +149,338 @@ function sanitizeProjectData(raw) {
     focusMode: Boolean(raw.focusMode),
     modules
   };
+}
+
+// --- Exportação da Gôndola como Imagem PNG (somente a gôndola e seus módulos) ---
+function getCanvasPalette() {
+  const isDark = document.body.classList.contains('theme-dark');
+  if (isDark) {
+    return {
+      bg: '#0f172a',
+      gondolaBack: '#1e293b',
+      gondolaStripe: '#273549',
+      post: '#020617',
+      shelf: '#334155',
+      shelfEdge: '#64748b',
+      priceTag: '#eab308',
+      basketBg: '#1e293b',
+      basketWire: '#94a3b8',
+      hookMetal: '#cbd5e1',
+      hookAccent: '#f59e0b',
+      baseBg: '#0f172a',
+      baseBorder: '#020617',
+      baseText: '#e2e8f0',
+      labelBg: 'rgba(15, 23, 42, 0.9)',
+      labelText: '#f8fafc',
+      markerBg: '#0f172a',
+      markerEmptyBg: 'rgba(15, 23, 42, 0.72)',
+      markerBorder: '#3b82f6',
+      markerEmptyBorder: '#64748b',
+      markerText: '#f8fafc',
+      markerEmptyText: '#94a3b8',
+      heightTagBg: 'rgba(15, 23, 42, 0.92)',
+      heightTagText: '#f8fafc'
+    };
+  }
+
+  return {
+    bg: '#f8fafc',
+    gondolaBack: '#e2e8f0',
+    gondolaStripe: '#cbd5e1',
+    post: '#334155',
+    shelf: '#ffffff',
+    shelfEdge: '#94a3b8',
+    priceTag: '#facc15',
+    basketBg: '#f1f5f9',
+    basketWire: '#475569',
+    hookMetal: '#1e293b',
+    hookAccent: '#d97706',
+    baseBg: '#475569',
+    baseBorder: '#1e293b',
+    baseText: '#f8fafc',
+    labelBg: 'rgba(15, 23, 42, 0.88)',
+    labelText: '#f8fafc',
+    markerBg: '#ffffff',
+    markerEmptyBg: 'rgba(255, 255, 255, 0.78)',
+    markerBorder: '#2563eb',
+    markerEmptyBorder: '#94a3b8',
+    markerText: '#0f172a',
+    markerEmptyText: '#64748b',
+    heightTagBg: 'rgba(255, 255, 255, 0.92)',
+    heightTagText: '#0f172a'
+  };
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function renderGondolaToCanvas() {
+  const palette = getCanvasPalette();
+  const scale = 2.4;
+  const pxPerCm = 2.3;
+
+  const moduleWidth = 220;
+  const postWidth = 10;
+  const topPadding = 16;
+  const bottomPadding = 16;
+  const gondolaHeightPx = state.gondolaHeightCm * pxPerCm;
+  const totalGondolaWidth = postWidth + state.modules.length * (moduleWidth + postWidth);
+
+  const canvasWidth = totalGondolaWidth + 32;
+  const canvasHeight = gondolaHeightPx + topPadding + bottomPadding;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(canvasWidth * scale);
+  canvas.height = Math.round(canvasHeight * scale);
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+
+  // Fundo limpo apenas ao redor da gôndola
+  ctx.fillStyle = palette.bg;
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+  const originX = 16;
+  const originY = topPadding;
+  const baseY = originY + gondolaHeightPx;
+
+  // Painel traseiro de todos os módulos
+  state.modules.forEach((mod, modIndex) => {
+    const modX = originX + postWidth + modIndex * (moduleWidth + postWidth);
+
+    ctx.fillStyle = palette.gondolaBack;
+    ctx.fillRect(modX, originY, moduleWidth, gondolaHeightPx);
+
+    // Listras horizontais sutis do fundo perfurado
+    ctx.fillStyle = palette.gondolaStripe;
+    for (let y = originY + 24; y < baseY - 22; y += 26) {
+      ctx.fillRect(modX, y, moduleWidth, 2);
+    }
+
+    // Etiqueta superior do módulo
+    const modTitle = `Módulo ${modIndex + 1}`;
+    ctx.font = '600 11px "Segoe UI", system-ui, sans-serif';
+    const titleW = ctx.measureText(modTitle).width + 16;
+    const titleX = modX + (moduleWidth - titleW) / 2;
+    const titleY = originY + 8;
+
+    ctx.fillStyle = palette.labelBg;
+    drawRoundedRect(ctx, titleX, titleY, titleW, 18, 4);
+    ctx.fill();
+
+    ctx.fillStyle = palette.labelText;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(modTitle, titleX + titleW / 2, titleY + 9.5);
+
+    // Renderizar níveis (prateleiras, cestos, gancheiras)
+    mod.shelves.forEach((shelf) => {
+      const type = normalizeType(shelf.type);
+      const itemBottomY = baseY - shelf.heightCm * pxPerCm;
+      const cleanLabel = String(shelf.label || '').trim();
+
+      let fixtureTopY = itemBottomY;
+
+      if (type === 'basket') {
+        const basketH = 28;
+        const basketX = modX + 4;
+        const basketW = moduleWidth - 8;
+        const basketY = itemBottomY - basketH;
+        fixtureTopY = basketY;
+
+        ctx.fillStyle = palette.basketBg;
+        ctx.fillRect(basketX, basketY, basketW, basketH);
+
+        // Grade vertical e horizontal do cesto
+        ctx.strokeStyle = palette.basketWire;
+        ctx.lineWidth = 1.4;
+        for (let gx = basketX + 11; gx < basketX + basketW - 4; gx += 12) {
+          ctx.beginPath();
+          ctx.moveTo(gx, basketY);
+          ctx.lineTo(gx, basketY + basketH);
+          ctx.stroke();
+        }
+        for (let gy = basketY + 7; gy < basketY + basketH; gy += 8) {
+          ctx.beginPath();
+          ctx.moveTo(basketX, gy);
+          ctx.lineTo(basketX + basketW, gy);
+          ctx.stroke();
+        }
+
+        // Divisória central
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(basketX + basketW / 2, basketY);
+        ctx.lineTo(basketX + basketW / 2, basketY + basketH);
+        ctx.stroke();
+
+        // Borda externa do cesto
+        ctx.strokeRect(basketX, basketY, basketW, basketH);
+      } else if (type === 'rack') {
+        const rackH = 8;
+        const rackX = modX + 3;
+        const rackW = moduleWidth - 6;
+        const rackY = itemBottomY - rackH;
+        fixtureTopY = rackY;
+
+        // Barra superior da gancheira
+        ctx.fillStyle = palette.hookMetal;
+        drawRoundedRect(ctx, rackX, rackY, rackW, rackH, 2);
+        ctx.fill();
+
+        // 6 pequenos ganchos pendurados
+        const hookCount = 6;
+        const hooksAreaX = rackX + 10;
+        const hooksAreaW = rackW - 20;
+        const step = hookCount > 1 ? hooksAreaW / (hookCount - 1) : 0;
+
+        ctx.strokeStyle = palette.hookAccent;
+        ctx.lineWidth = 2.2;
+        for (let h = 0; h < hookCount; h++) {
+          const hx = hooksAreaX + h * step;
+          const hy = rackY + rackH;
+
+          ctx.beginPath();
+          ctx.moveTo(hx - 4, hy);
+          ctx.lineTo(hx - 4, hy + 10);
+          ctx.arc(hx, hy + 10, 4, Math.PI, 0, true);
+          ctx.lineTo(hx + 4, hy + 7);
+          ctx.stroke();
+        }
+      } else {
+        // Prateleira padrão
+        const shelfH = 14;
+        const tagH = 5;
+        const shelfX = modX + 2;
+        const shelfW = moduleWidth - 4;
+        const shelfY = itemBottomY - shelfH;
+        fixtureTopY = shelfY;
+
+        ctx.fillStyle = palette.shelf;
+        ctx.strokeStyle = palette.shelfEdge;
+        ctx.lineWidth = 1;
+        drawRoundedRect(ctx, shelfX, shelfY, shelfW, shelfH, 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Porta-etiqueta amarelo na frente
+        ctx.fillStyle = palette.priceTag;
+        ctx.fillRect(shelfX + 1, shelfY + shelfH - tagH, shelfW - 2, tagH);
+      }
+
+      // Tag de altura em cm acima do expositor
+      const heightText = `${shelf.heightCm} cm`;
+      ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+      const hTagW = ctx.measureText(heightText).width + 8;
+      const hTagX = modX + moduleWidth - hTagW - 6;
+      const hTagY = fixtureTopY - 15;
+
+      ctx.fillStyle = palette.heightTagBg;
+      drawRoundedRect(ctx, hTagX, hTagY, hTagW, 13, 3);
+      ctx.fill();
+
+      ctx.fillStyle = palette.heightTagText;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(heightText, hTagX + hTagW - 4, hTagY + 7);
+
+      // Marcador de produto
+      const markerH = 22;
+      const markerX = modX + 8;
+      const markerW = moduleWidth - 16;
+      const markerY = fixtureTopY - markerH - 3;
+
+      ctx.fillStyle = cleanLabel ? palette.markerBg : palette.markerEmptyBg;
+      drawRoundedRect(ctx, markerX, markerY, markerW, markerH, 4);
+      ctx.fill();
+
+      const borderColor =
+        type === 'basket'
+          ? palette.markerBorder
+          : type === 'rack'
+          ? palette.hookAccent
+          : palette.markerBorder;
+
+      ctx.strokeStyle = cleanLabel ? borderColor : palette.markerEmptyBorder;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Faixa lateral esquerda destacada
+      ctx.fillStyle = cleanLabel ? borderColor : palette.markerEmptyBorder;
+      ctx.fillRect(markerX, markerY, 4, markerH);
+
+      ctx.fillStyle = cleanLabel ? palette.markerText : palette.markerEmptyText;
+      ctx.font = cleanLabel
+        ? '700 11px "Segoe UI", system-ui, sans-serif'
+        : 'italic 500 10.5px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const displayText = cleanLabel || 'Sem produto';
+      ctx.fillText(displayText, markerX + markerW / 2 + 1, markerY + markerH / 2 + 0.5, markerW - 14);
+    });
+
+    // Base inferior do módulo
+    const baseH = 22;
+    const baseTop = baseY - baseH;
+    ctx.fillStyle = palette.baseBg;
+    ctx.fillRect(modX, baseTop, moduleWidth, baseH);
+    ctx.fillStyle = palette.baseBorder;
+    ctx.fillRect(modX, baseTop, moduleWidth, 3);
+
+    ctx.fillStyle = palette.baseText;
+    ctx.font = '600 10px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('BASE (0 - 20 cm)', modX + moduleWidth / 2, baseTop + baseH / 2 + 1);
+  });
+
+  // Colunas verticais da gôndola (antes do 1º módulo e após cada módulo)
+  ctx.fillStyle = palette.post;
+  for (let i = 0; i <= state.modules.length; i++) {
+    const postX = originX + i * (moduleWidth + postWidth);
+    ctx.fillRect(postX, originY, postWidth, gondolaHeightPx);
+  }
+
+  return canvas;
+}
+
+function exportGondolaAsImage() {
+  try {
+    const canvas = renderGondolaToCanvas();
+    const safeName = (state.projectName || 'gondola')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9-_]+/gi, '-');
+    const fileName = `${safeName || 'gondola'}-${state.modules.length}mod.png`;
+
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        alert('Não foi possível gerar a imagem.');
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      saveStatusText.textContent = `Imagem "${fileName}" exportada`;
+    }, 'image/png');
+  } catch {
+    alert('Erro ao gerar a imagem da gôndola.');
+  }
 }
 
 // --- Zoom e Modo Foco ---
@@ -584,7 +918,7 @@ function updateUI(shouldPersist = true) {
   }
 }
 
-// --- Eventos de Zoom e Foco ---
+// --- Eventos de Zoom, Foco e Exportação de Imagem ---
 btnZoomOut.addEventListener('click', () => setZoom(state.zoom - ZOOM_STEP));
 btnZoomIn.addEventListener('click', () => setZoom(state.zoom + ZOOM_STEP));
 btnZoomFit.addEventListener('click', () => fitGondolaToScreen());
@@ -593,7 +927,6 @@ btnFocusZoomOut.addEventListener('click', () => setZoom(state.zoom - ZOOM_STEP))
 btnFocusZoomIn.addEventListener('click', () => setZoom(state.zoom + ZOOM_STEP));
 btnFocusZoomFit.addEventListener('click', () => fitGondolaToScreen());
 
-// Clicar na porcentagem do zoom restaura para 100%
 zoomDisplay.style.cursor = 'pointer';
 zoomDisplay.title = 'Clique para voltar a 100%';
 zoomDisplay.addEventListener('click', () => setZoom(1));
@@ -604,6 +937,9 @@ focusZoomDisplay.addEventListener('click', () => setZoom(1));
 
 btnToggleFocus.addEventListener('click', () => setFocusMode(true));
 btnRestoreControls.addEventListener('click', () => setFocusMode(false));
+
+btnExportImage.addEventListener('click', exportGondolaAsImage);
+btnFocusExportImage.addEventListener('click', exportGondolaAsImage);
 
 window.addEventListener('resize', () => {
   syncZoomBoxSize();
