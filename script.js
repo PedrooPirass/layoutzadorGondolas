@@ -5,7 +5,7 @@ const STORAGE_KEYS = {
 };
 
 const VALID_TYPES = ['shelf', 'basket', 'rack'];
-const MIN_ZOOM = 0.4;
+const MIN_ZOOM = 0.25; // Permite diminuir bem além do padrão (até 25%)
 const MAX_ZOOM = 1.6;
 const ZOOM_STEP = 0.1;
 
@@ -173,9 +173,15 @@ function setZoom(newZoom, shouldPersist = true) {
 }
 
 function fitGondolaToScreen(shouldPersist = true) {
-  const availableWidth = Math.max(240, gondolaViewport.clientWidth - 24);
+  const availableWidth = Math.max(220, gondolaViewport.clientWidth - 20);
+  const availableHeight = Math.max(220, gondolaViewport.clientHeight - 75);
   const rawWidth = gondolaStage.offsetWidth || 720;
-  const idealZoom = availableWidth / rawWidth;
+  const rawHeight = gondolaStage.offsetHeight || 480;
+
+  const zoomByWidth = availableWidth / rawWidth;
+  const zoomByHeight = availableHeight / rawHeight;
+  const idealZoom = Math.min(zoomByWidth, zoomByHeight);
+
   setZoom(idealZoom, shouldPersist);
 }
 
@@ -586,6 +592,15 @@ btnZoomFit.addEventListener('click', () => fitGondolaToScreen());
 btnFocusZoomOut.addEventListener('click', () => setZoom(state.zoom - ZOOM_STEP));
 btnFocusZoomIn.addEventListener('click', () => setZoom(state.zoom + ZOOM_STEP));
 btnFocusZoomFit.addEventListener('click', () => fitGondolaToScreen());
+
+// Clicar na porcentagem do zoom restaura para 100%
+zoomDisplay.style.cursor = 'pointer';
+zoomDisplay.title = 'Clique para voltar a 100%';
+zoomDisplay.addEventListener('click', () => setZoom(1));
+
+focusZoomDisplay.style.cursor = 'pointer';
+focusZoomDisplay.title = 'Clique para voltar a 100%';
+focusZoomDisplay.addEventListener('click', () => setZoom(1));
 
 btnToggleFocus.addEventListener('click', () => setFocusMode(true));
 btnRestoreControls.addEventListener('click', () => setFocusMode(false));
