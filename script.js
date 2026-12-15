@@ -4,14 +4,18 @@ const STORAGE_KEYS = {
   PROJECTS: 'gondola_sim_projects_v2'
 };
 
-// Tipos suportados: 'shelf' (Prateleira), 'basket' (Cesto), 'rack' (Gancheira)
 const VALID_TYPES = ['shelf', 'basket', 'rack'];
+const MIN_ZOOM = 0.4;
+const MAX_ZOOM = 1.6;
+const ZOOM_STEP = 0.1;
 
 function createDefaultState() {
   return {
     projectName: 'Novo Layout',
     gondolaHeightCm: 200,
     selectedModuleIndex: 0,
+    zoom: 1,
+    focusMode: false,
     modules: [
       {
         id: 1,
@@ -47,6 +51,9 @@ function createDefaultState() {
 let state = loadDraftState();
 
 // Elementos do DOM
+const gondolaViewport = document.getElementById('gondolaViewport');
+const gondolaZoomWrapper = document.getElementById('gondolaZoomWrapper');
+const gondolaStage = document.getElementById('gondolaStage');
 const gondolaContainer = document.getElementById('gondolaContainer');
 const heightRuler = document.getElementById('heightRuler');
 const moduleCountDisplay = document.getElementById('moduleCountDisplay');
@@ -59,11 +66,24 @@ const themeSelect = document.getElementById('themeSelect');
 const activeProjectLabel = document.getElementById('activeProjectLabel');
 const saveStatusText = document.getElementById('saveStatusText');
 
+const zoomDisplay = document.getElementById('zoomDisplay');
+const focusZoomDisplay = document.getElementById('focusZoomDisplay');
+const focusFloatingBar = document.getElementById('focusFloatingBar');
+
 const btnAddModule = document.getElementById('btnAddModule');
 const btnRemoveModule = document.getElementById('btnRemoveModule');
 const btnAddShelf = document.getElementById('btnAddShelf');
 const btnApplyAll = document.getElementById('btnApplyAll');
 const btnQuickSave = document.getElementById('btnQuickSave');
+
+const btnZoomOut = document.getElementById('btnZoomOut');
+const btnZoomIn = document.getElementById('btnZoomIn');
+const btnZoomFit = document.getElementById('btnZoomFit');
+const btnFocusZoomOut = document.getElementById('btnFocusZoomOut');
+const btnFocusZoomIn = document.getElementById('btnFocusZoomIn');
+const btnFocusZoomFit = document.getElementById('btnFocusZoomFit');
+const btnToggleFocus = document.getElementById('btnToggleFocus');
+const btnRestoreControls = document.getElementById('btnRestoreControls');
 
 // Modal de Projetos
 const projectsModal = document.getElementById('projectsModal');
@@ -85,6 +105,12 @@ function getMaxShelfHeight() {
 
 function normalizeType(type) {
   return VALID_TYPES.includes(type) ? type : 'shelf';
+}
+
+function clampZoom(val) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return 1;
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(num * 100) / 100));
 }
 
 function cloneShelves(shelves) {
@@ -117,8 +143,48 @@ function sanitizeProjectData(raw) {
     projectName: String(raw.projectName || 'Projeto Salvo').trim() || 'Projeto Salvo',
     gondolaHeightCm: heightCm,
     selectedModuleIndex: selectedIndex,
+    zoom: clampZoom(raw.zoom ?? 1),
+    focusMode: Boolean(raw.focusMode),
     modules
   };
+}
+
+// --- Zoom e Modo Foco ---
+function syncZoomBoxSize() {
+  const zoom = clampZoom(state.zoom);
+  document.documentElement.style.setProperty('--zoom-scale', String(zoom));
+
+  requestAnimationFrame(() => {
+    const rawWidth = gondolaStage.offsetWidth;
+    const rawHeight = gondolaStage.offsetHeight;
+    gondolaZoomWrapper.style.width = `${Math.ceil(rawWidth * zoom)}px`;
+    gondolaZoomWrapper.style.height = `${Math.ceil(rawHeight * zoom)}px`;
+  });
+
+  const label = `${Math.round(zoom * 100)}%`;
+  zoomDisplay.textContent = label;
+  focusZoomDisplay.textContent = label;
+}
+
+function setZoom(newZoom, shouldPersist = true) {
+  state.zoom = clampZoom(newZoom);
+  syncZoomBoxSize();
+  if (shouldPersist) persistDraft();
+}
+
+function fitGondolaToScreen(shouldPersist = true) {
+  const availableWidth = Math.max(240, gondolaViewport.clientWidth - 24);
+  const rawWidth = gondolaStage.offsetWidth || 720;
+  const idealZoom = availableWidth / rawWidth;
+  setZoom(idealZoom, shouldPersist);
+}
+
+function setFocusMode(enabled, shouldPersist = true) {
+  state.focusMode = Boolean(enabled);
+  document.body.classList.toggle('focus-mode', state.focusMode);
+  focusFloatingBar.classList.toggle('hidden', !state.focusMode);
+  syncZoomBoxSize();
+  if (shouldPersist) persistDraft();
 }
 
 // --- Tema (Claro / Escuro) ---
@@ -272,6 +338,9 @@ function renderRuler() {
 }
 
 function focusMarkerInput(moduleIndex, shelfIndex) {
+  if (state.focusMode) {
+    setFocusMode(false, false);
+  }
   state.selectedModuleIndex = moduleIndex;
   updateUI();
 
@@ -295,7 +364,6 @@ function createFixtureElement(shelf) {
     el.className = 'gondola-rack';
     const hooksWrap = document.createElement('div');
     hooksWrap.className = 'rack-hooks';
-    // 6 pequenos ganchos distribuídos ao longo da gancheira
     for (let i = 0; i < 6; i++) {
       const hook = document.createElement('span');
       hook.className = 'rack-hook';
@@ -370,6 +438,7 @@ function renderGondola() {
   btnRemoveModule.disabled = count <= 1;
   gondolaHeightSelect.value = String(state.gondolaHeightCm);
   activeProjectLabel.textContent = `Projeto: ${state.projectName}`;
+  syncZoomBoxSize();
 }
 
 function renderSidebar() {
@@ -499,6 +568,8 @@ function escapeHtml(text) {
 }
 
 function updateUI(shouldPersist = true) {
+  document.body.classList.toggle('focus-mode', Boolean(state.focusMode));
+  focusFloatingBar.classList.toggle('hidden', !state.focusMode);
   renderRuler();
   renderGondola();
   renderSidebar();
@@ -507,7 +578,23 @@ function updateUI(shouldPersist = true) {
   }
 }
 
-// --- Eventos ---
+// --- Eventos de Zoom e Foco ---
+btnZoomOut.addEventListener('click', () => setZoom(state.zoom - ZOOM_STEP));
+btnZoomIn.addEventListener('click', () => setZoom(state.zoom + ZOOM_STEP));
+btnZoomFit.addEventListener('click', () => fitGondolaToScreen());
+
+btnFocusZoomOut.addEventListener('click', () => setZoom(state.zoom - ZOOM_STEP));
+btnFocusZoomIn.addEventListener('click', () => setZoom(state.zoom + ZOOM_STEP));
+btnFocusZoomFit.addEventListener('click', () => fitGondolaToScreen());
+
+btnToggleFocus.addEventListener('click', () => setFocusMode(true));
+btnRestoreControls.addEventListener('click', () => setFocusMode(false));
+
+window.addEventListener('resize', () => {
+  syncZoomBoxSize();
+});
+
+// --- Outros Eventos ---
 themeSelect.addEventListener('change', (e) => applyTheme(e.target.value));
 
 btnQuickSave.addEventListener('click', () => {
@@ -536,7 +623,11 @@ projectNameInput.addEventListener('keydown', (e) => {
 });
 
 btnNewBlankProject.addEventListener('click', () => {
+  const currentZoom = state.zoom;
+  const currentFocus = state.focusMode;
   state = createDefaultState();
+  state.zoom = currentZoom;
+  state.focusMode = currentFocus;
   state.projectName = 'Novo Layout';
   state.modules.forEach((m) => m.shelves.forEach((s) => (s.label = '')));
   updateUI();

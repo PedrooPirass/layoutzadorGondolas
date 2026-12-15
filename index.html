@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="topbar">
+  <header class="topbar" id="mainTopbar">
     <div class="topbar-title">
       <h1>Editor de Gôndola</h1>
       <span>Prateleiras, Cestos, Gancheiras, Alturas e Projetos</span>
@@ -37,14 +37,36 @@
         </select>
       </div>
 
+      <div class="control-pill zoom-pill">
+        <span>Zoom:</span>
+        <button id="btnZoomOut" class="btn btn-secondary btn-compact" title="Diminuir zoom">−</button>
+        <strong id="zoomDisplay">100%</strong>
+        <button id="btnZoomIn" class="btn btn-secondary btn-compact" title="Ampliar zoom">+</button>
+        <button id="btnZoomFit" class="btn btn-secondary btn-compact" title="Ajustar gôndola à largura da tela">Ajustar</button>
+      </div>
+
+      <button id="btnToggleFocus" class="btn btn-primary" title="Ocultar controles para ver apenas a gôndola">
+        Ocultar Controles
+      </button>
       <button id="btnOpenProjectsModal" class="btn btn-secondary">Projetos</button>
       <button id="btnQuickSave" class="btn btn-success">Salvar Projeto</button>
     </div>
   </header>
 
+  <!-- Botão flutuante para restaurar os controles quando estiver no modo apenas gôndola -->
+  <div id="focusFloatingBar" class="focus-floating-bar hidden">
+    <button id="btnRestoreControls" class="btn btn-primary">Mostrar Controles</button>
+    <div class="control-pill zoom-pill">
+      <button id="btnFocusZoomOut" class="btn btn-secondary btn-compact" title="Diminuir zoom">−</button>
+      <strong id="focusZoomDisplay">100%</strong>
+      <button id="btnFocusZoomIn" class="btn btn-secondary btn-compact" title="Ampliar zoom">+</button>
+      <button id="btnFocusZoomFit" class="btn btn-secondary btn-compact" title="Ajustar à tela">Ajustar</button>
+    </div>
+  </div>
+
   <main class="workspace">
     <!-- Painel Lateral de Edição do Módulo Selecionado -->
-    <aside class="sidebar">
+    <aside class="sidebar" id="mainSidebar">
       <div class="sidebar-header">
         <div>
           <h2>Módulo <span id="selectedModuleNumber">1</span></h2>
@@ -75,19 +97,21 @@
     </aside>
 
     <!-- Área Visual da Gôndola -->
-    <section class="viewport">
-      <div class="viewport-info">
+    <section class="viewport" id="gondolaViewport">
+      <div class="viewport-info" id="viewportInfo">
         <span>Comprimento estimado: <strong id="totalLengthDisplay">3,00 m</strong> (1,00 m por módulo)</span>
         <span id="saveStatusText">Alterações salvas automaticamente no rascunho</span>
       </div>
 
-      <div class="gondola-stage">
-        <div class="ruler" id="heightRuler">
-          <!-- Régua de altura gerada via JS -->
-        </div>
+      <div class="gondola-zoom-wrapper" id="gondolaZoomWrapper">
+        <div class="gondola-stage" id="gondolaStage">
+          <div class="ruler" id="heightRuler">
+            <!-- Régua de altura gerada via JS -->
+          </div>
 
-        <div class="gondola-container" id="gondolaContainer">
-          <!-- Módulos, prateleiras, cestos e gancheiras renderizados via JS -->
+          <div class="gondola-container" id="gondolaContainer">
+            <!-- Módulos, prateleiras, cestos e gancheiras renderizados via JS -->
+          </div>
         </div>
       </div>
 
